@@ -7,6 +7,7 @@ import { api } from '../lib/api';
 import { colors, radii } from '../lib/theme';
 import { useAuth } from '../modules/auth/useAuth';
 import { TopSafeArea } from '../components/layout/Screen';
+import { BigButton } from '../components/ui/BigButton';
 
 type Organization = { id: string; code: string; name: string };
 
@@ -92,24 +93,14 @@ export function OrganizationSelectScreen() {
             {t('auth.selectOrganizationFailed')}
           </Text>
         ) : null}
-        <TouchableOpacity
+        <BigButton
+          label={loading ? t('auth.selectingOrganization') : t('common.continue')}
+          icon="check"
           onPress={handleContinue}
-          disabled={!selectedId || loading}
-          accessibilityRole="button"
-          style={{
-            height: 48,
-            marginTop: 16,
-            borderRadius: radii.md,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.primary,
-            opacity: selectedId && !loading ? 1 : 0.45,
-          }}
-        >
-          <Text style={{ color: colors.primaryForeground, fontSize: 15, fontWeight: '800' }}>
-            {loading ? t('auth.selectingOrganization') : t('common.continue')}
-          </Text>
-        </TouchableOpacity>
+          loading={loading}
+          disabled={!selectedId}
+          style={{ marginTop: 16 }}
+        />
         <TouchableOpacity onPress={logout} accessibilityRole="button" style={{ paddingVertical: 14, alignItems: 'center' }}>
           <Text style={{ color: colors.mutedForeground, fontWeight: '600' }}>{t('common.signOut')}</Text>
         </TouchableOpacity>

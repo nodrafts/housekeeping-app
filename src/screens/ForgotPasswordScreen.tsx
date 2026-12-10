@@ -13,9 +13,10 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { TopSafeArea } from '../components/layout/Screen';
-import { colors, radii } from '../lib/theme';
+import { colors } from '../lib/theme';
 import { useAuth } from '../modules/auth/useAuth';
 import { AuthStackParamList } from '../navigation/types';
+import { BigButton } from '../components/ui/BigButton';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'ForgotPassword'>;
 
@@ -124,7 +125,7 @@ export function ForgotPasswordScreen({ navigation }: Props) {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#201f20' }} edges={['bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.primary }} edges={['bottom']}>
       <TopSafeArea color={colors.primary} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
@@ -191,19 +192,15 @@ export function ForgotPasswordScreen({ navigation }: Props) {
               </Text>
             ) : null}
 
-            <TouchableOpacity
+            <BigButton
+              label={isCreatingPassword
+                ? loading ? t('auth.savingNewPassword') : t('auth.saveNewPassword')
+                : loading ? t('auth.verifyingTemporaryPassword') : t('auth.verifyTemporaryPassword')}
+              icon="check"
               onPress={isCreatingPassword ? submitNewPassword : submitTemporaryPassword}
-              disabled={loading}
-              accessibilityRole="button"
-              style={{ marginTop: 20, minHeight: 52, borderRadius: radii.lg, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: loading ? 0.55 : 1 }}
-            >
-              <Text style={{ color: colors.primaryForeground, fontSize: 14, fontWeight: '800' }}>
-                {isCreatingPassword
-                  ? loading ? t('auth.savingNewPassword') : t('auth.saveNewPassword')
-                  : loading ? t('auth.verifyingTemporaryPassword') : t('auth.verifyTemporaryPassword')}
-              </Text>
-              {!loading ? <Text style={{ color: colors.primaryForeground, fontSize: 24, lineHeight: 24 }}>›</Text> : null}
-            </TouchableOpacity>
+              loading={loading}
+              style={{ marginTop: 20 }}
+            />
 
             <TouchableOpacity onPress={goBack} accessibilityRole="button" style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
               <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '700' }}>{t('auth.backToLogin')}</Text>

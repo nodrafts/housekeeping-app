@@ -15,7 +15,6 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BrandLogo } from '../components/ui/BrandLogo';
 import { Screen } from '../components/layout/Screen';
 import { colors, radii } from '../lib/theme';
 import { useAuthContext } from '../modules/auth/AuthProvider';
@@ -55,6 +54,8 @@ type Conversation =
       channel: ConversationChannel;
     }
   | { kind: 'person'; id: string; title: string; description?: string | null };
+
+type ConversationFilter = 'all' | 'unread' | 'groups' | 'people';
 
 type Incident = {
   incidentId: string;
@@ -96,6 +97,7 @@ export function MessagingScreen() {
   const { user, accessToken } = useAuthContext();
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [search, setSearch] = useState('');
+  const [listFilter, setListFilter] = useState<ConversationFilter>('all');
   const [draft, setDraft] = useState('');
   const [localMessages, setLocalMessages] = useState<ChatMessage[]>([]);
   const [incident, setIncident] = useState<Incident | null>(null);
@@ -131,10 +133,6 @@ export function MessagingScreen() {
     channelName: groupName,
     allowDirectMessages: canUseDirectMessages,
   });
-  const baseMessages =
-    selected?.kind === 'person'
-      ? directMessages.data ?? []
-      : channelMessages.data ?? [];
   const messagesLoading =
     selected?.kind === 'person'
       ? directMessages.isLoading
@@ -145,6 +143,10 @@ export function MessagingScreen() {
       : channelMessages.isError;
 
   const combinedMessages = useMemo(() => {
+    const baseMessages =
+      selected?.kind === 'person'
+        ? directMessages.data ?? []
+        : channelMessages.data ?? [];
     const byId = new Map<string, ChatMessage>();
     [...baseMessages, ...localMessages].forEach(
       message => message?.id && byId.set(message.id, message),
@@ -154,7 +156,7 @@ export function MessagingScreen() {
         new Date(a.createdAt ?? 0).getTime() -
         new Date(b.createdAt ?? 0).getTime(),
     );
-  }, [baseMessages, localMessages]);
+  }, [channelMessages.data, directMessages.data, localMessages, selected?.kind]);
 
   useEffect(() => {
     markMessagesRead();
@@ -209,6 +211,8 @@ export function MessagingScreen() {
   const people = (peopleQuery.data ?? []).filter((person: ConversationPerson) =>
     `${person.name} ${person.email}`.toLowerCase().includes(normalizedSearch),
   );
+  const visibleChannels = listFilter === 'people' || listFilter === 'unread' ? [] : channels;
+  const visiblePeople = listFilter === 'groups' || listFilter === 'unread' ? [] : people;
   const canManageSelected = Boolean(
     selected?.kind === 'channel' &&
       canManageChannels &&
@@ -305,87 +309,72 @@ export function MessagingScreen() {
   };
 
   if (!selected) {
+    const listData = [
+      ...(listFilter === 'unread' ? [{ type: 'empty', id: 'unread-empty' }] : []),
+      ...(listFilter !== 'people' && listFilter !== 'unread'
+        ? [
+            { type: 'heading', id: 'channels' },
+            ...(visibleChannels.length
+              ? visibleChannels.map(value => ({ type: 'channel', id: value.channelName, value }))
+              : [{ type: 'empty', id: 'channels-empty' }]),
+          ]
+        : []),
+      ...(canUseDirectMessages && listFilter !== 'groups' && listFilter !== 'unread'
+        ? [
+            { type: 'heading', id: 'people' },
+            ...(visiblePeople.length
+              ? visiblePeople.map(value => ({ type: 'person', id: value.userId, value }))
+              : [{ type: 'empty', id: 'people-empty' }]),
+          ]
+        : []),
+    ] as any[];
+
     return (
-      <Screen safeAreaColor={colors.primary}>
+      <Screen>
         <View
           style={{
-            paddingHorizontal: 20,
-            paddingTop: 14,
-            paddingBottom: 18,
-            backgroundColor: colors.primary,
+            paddingHorizontal: 16,
+            paddingTop: 12,
+            paddingBottom: 10,
+            backgroundColor: colors.background,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <BrandLogo width={36} height={24} />
-            <Text
-              style={{
-                color: colors.primaryForeground,
-                fontSize: 20,
-                fontWeight: '800',
-              }}
-            >
-              noDrafts
-            </Text>
-          </View>
-          <Text
-            style={{
-              marginTop: 18,
-              color: colors.primaryForeground,
-              fontSize: 28,
-              fontWeight: '800',
-            }}
-          >
+          <Text style={{ fontFamily: 'Geist_700Bold', fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: colors.foreground }}>
             {t('chat.title')}
           </Text>
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder={t('chat.search')}
-            placeholderTextColor="#8b7a8b"
-            style={{
-              marginTop: 14,
-              height: 46,
-              borderRadius: 12,
-              backgroundColor: colors.card,
-              paddingHorizontal: 14,
-              color: colors.foreground,
-            }}
-          />
+          <View style={{ marginTop: 12, height: 46, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 }}>
+            <Text style={{ marginRight: 8, fontSize: 20, color: colors.mutedForeground }}>⌕</Text>
+            <TextInput value={search} onChangeText={setSearch} placeholder={t('chat.search')} placeholderTextColor={colors.mutedForeground} style={{ flex: 1, fontFamily: 'Geist_400Regular', color: colors.foreground, fontSize: 14, outlineStyle: 'none' } as object} />
+          </View>
+          <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {(['all', 'unread', 'groups', 'people'] as ConversationFilter[]).map((value) => {
+              const selectedFilter = listFilter === value;
+              const label = value === 'all' ? t('chat.all') : value === 'unread' ? t('chat.unread') : value === 'groups' ? t('chat.groups') : t('chat.directMessages');
+              const count = value === 'all' ? channels.length + people.length : value === 'groups' ? channels.length : value === 'people' ? people.length : 0;
+              return (
+                <TouchableOpacity key={value} onPress={() => setListFilter(value)} style={{ minHeight: 34, borderRadius: radii.pill, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, backgroundColor: selectedFilter ? colors.primary : colors.card, borderWidth: selectedFilter ? 0 : 1, borderColor: colors.border }} activeOpacity={0.75}>
+                  <Text style={{ fontFamily: selectedFilter ? 'Geist_600SemiBold' : 'Geist_500Medium', fontSize: 12, fontWeight: selectedFilter ? '800' : '600', color: selectedFilter ? colors.primaryForeground : colors.mutedForeground }}>{label}</Text>
+                  <View style={{ minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: selectedFilter ? 'rgba(255,255,255,0.22)' : colors.muted }}>
+                    <Text style={{ fontFamily: 'Geist_600SemiBold', fontSize: 10, color: selectedFilter ? colors.primaryForeground : colors.mutedForeground }}>{count}</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
         <FlatList
-          data={
-            [
-              { type: 'heading', id: 'channels' },
-              ...(channels.length
-                ? channels.map(value => ({
-                    type: 'channel',
-                    id: value.channelName,
-                    value,
-                  }))
-                : [{ type: 'empty', id: 'channels-empty' }]),
-              ...(canUseDirectMessages
-                ? [
-                    { type: 'heading', id: 'people' },
-                    ...(people.length
-                      ? people.map(value => ({
-                          type: 'person',
-                          id: value.userId,
-                          value,
-                        }))
-                      : [{ type: 'empty', id: 'people-empty' }]),
-                  ]
-                : []),
-            ] as any[]
-          }
+          data={listData}
           keyExtractor={item => `${item.type}-${item.id}`}
-          contentContainerStyle={{ padding: 16, paddingBottom: 96 }}
-          renderItem={({ item }) => {
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120 }}
+          renderItem={({ item, index }) => {
             if (item.type === 'heading')
               return (
                 <Text
                   style={{
-                    marginTop: item.id === 'people' ? 22 : 4,
-                    marginBottom: 8,
+                    marginTop: 12,
+                    marginBottom: 7,
+                    marginHorizontal: 4,
+                    fontFamily: 'Geist_600SemiBold',
                     fontSize: 12,
                     fontWeight: '800',
                     color: colors.mutedForeground,
@@ -400,6 +389,9 @@ export function MessagingScreen() {
                 </Text>
               );
             if (item.type === 'empty') {
+              if (item.id === 'unread-empty') {
+                return <Text style={{ padding: 18, color: colors.mutedForeground, fontFamily: 'Geist_400Regular', fontSize: 14 }}>{t('chat.noUnread')}</Text>;
+              }
               const query =
                 item.id === 'people-empty' ? peopleQuery : channelsQuery;
               if (query.isLoading)
@@ -465,6 +457,8 @@ export function MessagingScreen() {
               item.type === 'person'
                 ? item.value.email
                 : item.value.description ?? t('chat.channelDescription');
+            const firstRow = listData[index - 1]?.type === 'heading';
+            const lastRow = listData[index + 1]?.type === 'heading' || index === listData.length - 1;
             return (
               <TouchableOpacity
                 onPress={() =>
@@ -481,12 +475,19 @@ export function MessagingScreen() {
                   )
                 }
                 style={{
-                  minHeight: 66,
+                  minHeight: 72,
                   flexDirection: 'row',
                   alignItems: 'center',
+                  paddingHorizontal: 14,
                   paddingVertical: 10,
+                  marginBottom: 1,
                   borderBottomWidth: 1,
                   borderBottomColor: colors.border,
+                  borderTopLeftRadius: firstRow ? radii.lg : 0,
+                  borderTopRightRadius: firstRow ? radii.lg : 0,
+                  borderBottomLeftRadius: lastRow ? radii.lg : 0,
+                  borderBottomRightRadius: lastRow ? radii.lg : 0,
+                  backgroundColor: colors.card,
                 }}
               >
                 <View
@@ -496,7 +497,7 @@ export function MessagingScreen() {
                     borderRadius: 13,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: colors.selected,
+                    backgroundColor: item.type === 'channel' ? colors.stageToClean : colors.selected,
                   }}
                 >
                   <Text style={{ color: colors.primary, fontWeight: '800' }}>
@@ -507,8 +508,9 @@ export function MessagingScreen() {
                   <Text
                     numberOfLines={1}
                     style={{
+                      fontFamily: 'Geist_600SemiBold',
                       fontSize: 15,
-                      fontWeight: '800',
+                      fontWeight: '700',
                       color: colors.foreground,
                     }}
                   >
@@ -518,6 +520,7 @@ export function MessagingScreen() {
                     numberOfLines={1}
                     style={{
                       marginTop: 3,
+                      fontFamily: 'Geist_400Regular',
                       fontSize: 12,
                       color: colors.mutedForeground,
                     }}
@@ -525,9 +528,7 @@ export function MessagingScreen() {
                     {item.value.isArchived ? 'Archived channel' : description}
                   </Text>
                 </View>
-                <Text style={{ color: colors.mutedForeground, fontSize: 22 }}>
-                  ›
-                </Text>
+                <Text style={{ color: colors.mutedForeground, fontSize: 22 }}>›</Text>
               </TouchableOpacity>
             );
           }}
@@ -537,7 +538,7 @@ export function MessagingScreen() {
   }
 
   return (
-    <Screen safeAreaColor={colors.primary}>
+    <Screen>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -549,7 +550,9 @@ export function MessagingScreen() {
             paddingHorizontal: 12,
             flexDirection: 'row',
             alignItems: 'center',
-            backgroundColor: colors.primary,
+            backgroundColor: colors.background,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.border,
           }}
         >
           <TouchableOpacity
@@ -561,7 +564,7 @@ export function MessagingScreen() {
               justifyContent: 'center',
             }}
           >
-            <Text style={{ color: colors.primaryForeground, fontSize: 30 }}>
+            <Text style={{ color: colors.foreground, fontSize: 30 }}>
               ‹
             </Text>
           </TouchableOpacity>
@@ -569,7 +572,7 @@ export function MessagingScreen() {
             <Text
               numberOfLines={1}
               style={{
-                color: colors.primaryForeground,
+                color: colors.foreground,
                 fontSize: 17,
                 fontWeight: '800',
               }}
@@ -578,7 +581,7 @@ export function MessagingScreen() {
                 ? `# ${selected.title}`
                 : selected.title}
             </Text>
-            <Text style={{ marginTop: 2, color: '#e4d8e4', fontSize: 11 }}>
+            <Text style={{ marginTop: 2, color: colors.mutedForeground, fontSize: 11 }}>
               {realtime.status === 'connected'
                 ? t('chat.connected')
                 : t('chat.reconnecting')}
@@ -595,7 +598,7 @@ export function MessagingScreen() {
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ color: colors.primaryForeground, fontSize: 28 }}>
+                <Text style={{ color: colors.mutedForeground, fontSize: 28 }}>
                 ⋮
               </Text>
             </TouchableOpacity>
@@ -638,7 +641,7 @@ export function MessagingScreen() {
                     borderRadius: 16,
                     borderBottomRightRadius: mine ? 5 : 16,
                     borderBottomLeftRadius: mine ? 16 : 5,
-                    backgroundColor: mine ? colors.primary : colors.card,
+                backgroundColor: mine ? colors.primary : colors.card,
                     borderWidth: mine ? 0 : 1,
                     borderColor: parsed ? colors.warning : colors.border,
                     paddingHorizontal: 13,
@@ -674,7 +677,8 @@ export function MessagingScreen() {
                         marginTop: 5,
                         alignSelf: 'flex-end',
                         fontSize: 10,
-                        color: mine ? '#dfd2df' : colors.mutedForeground,
+                        color: mine ? colors.primaryForeground : colors.mutedForeground,
+                        opacity: mine ? 0.72 : 1,
                       }}
                     >
                       {new Date(item.createdAt).toLocaleTimeString([], {
@@ -709,7 +713,7 @@ export function MessagingScreen() {
                 flex: 1,
                 maxHeight: 100,
                 minHeight: 44,
-                borderRadius: 14,
+                borderRadius: radii.pill,
                 borderWidth: 1,
                 borderColor: colors.border,
                 paddingHorizontal: 13,

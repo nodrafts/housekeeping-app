@@ -13,14 +13,14 @@ const en = {
     logout: 'Logout', signOut: 'Sign out', yes: 'Yes', no: 'No', unknown: 'Unknown',
   },
   navigation: {
-    housekeeping: 'My rooms', schedule: 'Schedule', chat: 'Chat', settings: 'Settings', profile: 'Profile',
+    housekeeping: 'Rooms', schedule: 'Schedule', chat: 'Chat', settings: 'Settings', profile: 'Me',
     roomDetails: 'Room details', reportIssue: 'Report an issue',
   },
   auth: {
     welcome: 'Welcome back', subtitle: 'Sign in to continue to housekeeping', email: 'Email',
     password: 'Password', signIn: 'Sign in', signingIn: 'Signing in...', invalid: 'Invalid email or password',
     brandTagline: 'YOUR HOTEL. YOUR TEAM.', startShift: 'Log in to start your shift.', workEmail: 'Work email',
-    emailPlaceholder: 'you@hotel.com', passwordPlaceholder: 'Enter your password', show: 'Show', hide: 'Hide',
+    emailPlaceholder: 'you@hotel.com', passwordPlaceholder: 'Enter your password', loginPasswordPlaceholder: 'Your password', show: 'Show', hide: 'Hide',
     needHelp: 'Need help logging in?', helpMessage: 'Please contact your hotel manager to reset your access.', login: 'Log in', loginFooter: 'Your tools and rooms appear after login.',
     forgotPassword: 'Forgot password?', resetPassword: 'Reset your password', resetInstructions: 'Enter the temporary password provided by your manager.',
     temporaryPassword: 'Temporary password', temporaryPasswordPlaceholder: 'Enter temporary password', verifyTemporaryPassword: 'Submit', verifyingTemporaryPassword: 'Checking...',
@@ -33,7 +33,7 @@ const en = {
     selectOrganization: 'Select an organization', selectOrganizationSubtitle: 'Choose the organization you want to manage.',
     selectingOrganization: 'Opening organization...', loadOrganizationsFailed: 'Could not load organizations.',
     noOrganizations: 'No organizations are available.', selectOrganizationFailed: 'Could not open this organization. Please try again.',
-    terms: 'By signing in, you agree to the applicable terms and privacy practices.',
+    terms: 'By signing in, you agree to the applicable terms and privacy practices.', demo: 'Demo: maria@hotel.com / clean123',
   },
   rooms: {
     title: 'Housekeeping', today: 'Today {{date}}', room: 'Room {{number}}', floor: 'Floor {{floor}}',
@@ -44,7 +44,7 @@ const en = {
     greeting: 'Good morning, {{name}}', toDoCount: '{{count}} to do', readyCount: '{{count}} ready', allCount: 'All {{count}}',
   },
   chat: {
-    title: 'Chat', channels: 'Channels', directMessages: 'Direct messages', search: 'Search channels or people...',
+    title: 'Chat', all: 'All', unread: 'Unread', groups: 'Groups', channels: 'Channels', directMessages: 'People', noUnread: 'No unread conversations', search: 'Search channels or people...',
     loading: 'Loading conversations...', noChannels: 'No channels found', noPeople: 'No coworkers found',
     channelsLoadFailed: 'Could not load channels.', peopleLoadFailed: 'Could not load coworkers.',
     loadingMessages: 'Loading messages...', noMessages: 'No messages yet.', loadFailed: 'Could not load messages.',
@@ -68,7 +68,8 @@ const en = {
     english: 'English', spanish: 'Español', logoutTitle: 'Logout', logoutConfirm: 'Are you sure?',
   },
   profile: {
-    title: 'Profile', employee: 'Employee', assignedHotel: 'Assigned hotel', helpLegal: 'Help & legal',
+    title: 'Me', employee: 'Employee', assignedHotel: 'Assigned hotel', language: 'LANGUAGE', hotel: 'MY HOTEL', changeHotel: 'Change hotel',
+    unlockNone: 'Phone unlock is not set up on this phone', unlockNoneDescription: 'Fingerprint or face unlock is unavailable.',
     support: 'Support', supportDescription: 'Get help with NoDrafts Housekeeping', privacy: 'Privacy Policy',
     privacyDescription: 'Learn how we handle your information', terms: 'Terms of Service',
     termsDescription: 'Read the terms for using this app', openLinkFailed: 'Could not open this page.',
@@ -93,7 +94,8 @@ const en = {
     selectIssue: 'Select issue', selectCategory: 'Select category', selectSeverity: 'Select severity',
   },
   schedule: {
-    title: 'Schedule', loading: 'Loading shifts...', loadFailed: 'Unable to load shifts', noShift: 'No shift',
+    title: 'My schedule', thisWeek: 'This week', today: 'Today', tomorrow: 'Tomorrow', off: 'Day off', viewAll: 'View all {{n}}', hours: '{{h}} hours',
+    loading: 'Loading shifts...', loadFailed: 'Unable to load shifts', noShift: 'No shift',
     swap: 'Swap', swapShift: 'Swap shift', yourShift: 'Your shift', targetDate: 'Target date', swapWith: 'Swap with',
     noStaff: 'No available staff found', availableStaff: 'Available staff for this shift time', submitSwap: 'Request swap',
     submitting: 'Submitting...', day: 'Day', week: 'Week', month: 'Month', chooseDate: 'Choose date',
@@ -113,7 +115,7 @@ const es: typeof en = {
     welcome: 'Bienvenido de nuevo', subtitle: 'Inicia sesión para continuar con la limpieza', email: 'Correo electrónico',
     password: 'Contraseña', signIn: 'Iniciar sesión', signingIn: 'Iniciando sesión...', invalid: 'Correo o contraseña incorrectos',
     brandTagline: 'TU HOTEL. TU EQUIPO.', startShift: 'Inicia sesión para comenzar tu turno.', workEmail: 'Correo de trabajo',
-    emailPlaceholder: 'tu@hotel.com', passwordPlaceholder: 'Ingresa tu contraseña', show: 'Mostrar', hide: 'Ocultar',
+    emailPlaceholder: 'tu@hotel.com', passwordPlaceholder: 'Ingresa tu contraseña', loginPasswordPlaceholder: 'Tu contraseña', show: 'Mostrar', hide: 'Ocultar',
     needHelp: '¿Necesitas ayuda para iniciar sesión?', helpMessage: 'Comunícate con el gerente de tu hotel para restablecer tu acceso.', login: 'Iniciar sesión', loginFooter: 'Tus herramientas y habitaciones aparecen después de iniciar sesión.',
     forgotPassword: '¿Olvidaste tu contraseña?', resetPassword: 'Restablece tu contraseña', resetInstructions: 'Ingresa la contraseña temporal proporcionada por tu gerente.',
     temporaryPassword: 'Contraseña temporal', temporaryPasswordPlaceholder: 'Ingresa la contraseña temporal', verifyTemporaryPassword: 'Enviar', verifyingTemporaryPassword: 'Verificando...',
@@ -126,7 +128,7 @@ const es: typeof en = {
     selectOrganization: 'Seleccionar una organización', selectOrganizationSubtitle: 'Elige la organización que deseas administrar.',
     selectingOrganization: 'Abriendo organización...', loadOrganizationsFailed: 'No se pudieron cargar las organizaciones.',
     noOrganizations: 'No hay organizaciones disponibles.', selectOrganizationFailed: 'No se pudo abrir esta organización. Inténtalo de nuevo.',
-    terms: 'Al iniciar sesión, aceptas los términos y las prácticas de privacidad aplicables.',
+    terms: 'Al iniciar sesión, aceptas los términos y las prácticas de privacidad aplicables.', demo: 'Demo: maria@hotel.com / clean123',
   },
   rooms: {
     title: 'Limpieza', today: 'Hoy {{date}}', room: 'Habitación {{number}}', floor: 'Piso {{floor}}',
@@ -137,7 +139,7 @@ const es: typeof en = {
     greeting: 'Buenos días, {{name}}', toDoCount: '{{count}} pendientes', readyCount: '{{count}} listas', allCount: 'Todas {{count}}',
   },
   chat: {
-    title: 'Chat', channels: 'Canales', directMessages: 'Mensajes directos', search: 'Buscar canales o personas...',
+    title: 'Chat', all: 'Todo', unread: 'No leídos', groups: 'Grupos', channels: 'Canales', directMessages: 'Personas', noUnread: 'No hay conversaciones sin leer', search: 'Buscar canales o personas...',
     loading: 'Cargando conversaciones...', noChannels: 'No se encontraron canales', noPeople: 'No se encontraron compañeros',
     channelsLoadFailed: 'No se pudieron cargar los canales.', peopleLoadFailed: 'No se pudieron cargar los compañeros.',
     loadingMessages: 'Cargando mensajes...', noMessages: 'Todavía no hay mensajes.', loadFailed: 'No se pudieron cargar los mensajes.',
@@ -161,7 +163,8 @@ const es: typeof en = {
     english: 'English', spanish: 'Español', logoutTitle: 'Cerrar sesión', logoutConfirm: '¿Estás seguro?',
   },
   profile: {
-    title: 'Perfil', employee: 'Empleado', assignedHotel: 'Hotel asignado', helpLegal: 'Ayuda y aspectos legales',
+    title: 'Yo', employee: 'Empleado', assignedHotel: 'Hotel asignado', language: 'IDIOMA', hotel: 'MI HOTEL', changeHotel: 'Cambiar hotel',
+    unlockNone: 'El desbloqueo del teléfono no está configurado', unlockNoneDescription: 'El desbloqueo por huella o rostro no está disponible.',
     support: 'Soporte', supportDescription: 'Obtén ayuda con NoDrafts Housekeeping', privacy: 'Política de privacidad',
     privacyDescription: 'Conoce cómo manejamos tu información', terms: 'Términos de servicio',
     termsDescription: 'Lee los términos para usar esta aplicación', openLinkFailed: 'No se pudo abrir esta página.',
@@ -186,7 +189,8 @@ const es: typeof en = {
     selectIssue: 'Seleccionar problema', selectCategory: 'Seleccionar categoría', selectSeverity: 'Seleccionar gravedad',
   },
   schedule: {
-    title: 'Horario', loading: 'Cargando turnos...', loadFailed: 'No se pudieron cargar los turnos', noShift: 'Sin turno',
+    title: 'Mi horario', thisWeek: 'Esta semana', today: 'Hoy', tomorrow: 'Mañana', off: 'Día libre', viewAll: 'Ver {{n}}', hours: '{{h}} horas',
+    loading: 'Cargando turnos...', loadFailed: 'No se pudieron cargar los turnos', noShift: 'Sin turno',
     swap: 'Cambiar', swapShift: 'Cambiar turno', yourShift: 'Tu turno', targetDate: 'Fecha deseada', swapWith: 'Cambiar con',
     noStaff: 'No se encontró personal disponible', availableStaff: 'Personal disponible para este horario', submitSwap: 'Solicitar cambio',
     submitting: 'Enviando...', day: 'Día', week: 'Semana', month: 'Mes', chooseDate: 'Elegir fecha',

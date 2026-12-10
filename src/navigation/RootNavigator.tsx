@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { Platform } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -18,8 +18,8 @@ import { ReportIssueScreen } from '../screens/ReportIssueScreen';
 import { useAuth } from '../modules/auth/useAuth';
 import { useRole } from '../modules/auth/useRole';
 import { useHotelStore } from '../modules/hotel/useHotelStore';
-import { DEFAULT_HOTEL_CODE } from '../lib/propertyConfig';
-import { colors } from '../lib/theme';
+import { DEFAULT_HOTEL_CODE, getHotelDisplayName } from '../lib/propertyConfig';
+import { colors, Font } from '../lib/theme';
 import { Icon, IconName } from '../components/ui/Icon';
 import { MessagingScreen } from '../screens/MessagingScreen';
 import { useTranslation } from 'react-i18next';
@@ -42,11 +42,22 @@ const TAB_TRANSITION = {
 
 function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
   return (
-    <Icon
-      name={name}
-      size={22}
-      color={focused ? colors.primary : colors.mutedForeground}
-    />
+    <View style={{ width: 60, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? colors.selected : 'transparent' }}>
+      <Icon name={name} size={24} strokeWidth={focused ? 2.4 : 1.9} color={focused ? colors.primary : '#94a0b3'} />
+    </View>
+  );
+}
+
+function TabLabel({ label, focused }: { label: string; focused: boolean }) {
+  return (
+    <Text style={{
+      color: focused ? colors.primary : '#94a0b3',
+      fontFamily: focused ? Font.semibold : Font.medium,
+      fontSize: 12,
+      lineHeight: 14,
+    }}>
+      {label}
+    </Text>
   );
 }
 
@@ -57,11 +68,23 @@ function useTabBarStyle() {
   return useMemo(
     () => ({
       backgroundColor: colors.card,
-      borderTopColor: colors.border,
-      borderTopWidth: 1,
-      height: 64 + bottomInset,
-      paddingBottom: Math.max(9, bottomInset),
-      paddingTop: 7,
+      borderTopColor: 'transparent',
+      borderTopWidth: 0,
+      borderRadius: 18,
+      position: 'absolute' as const,
+      left: 14,
+      right: 14,
+      bottom: 10,
+      elevation: 0,
+      shadowColor: '#121a28',
+      shadowOpacity: 0.12,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 5 },
+      height: Platform.OS === 'web' ? 70 : 64 + bottomInset,
+      paddingBottom: Platform.OS === 'web' ? 5 : Math.max(9, bottomInset),
+      paddingTop: Platform.OS === 'web' ? 5 : 7,
+      borderWidth: 1,
+      borderColor: 'rgba(18,26,40,0.07)',
     }),
     [bottomInset],
   );
@@ -78,9 +101,10 @@ function StaffTabNavigator() {
       initialRouteName="Housekeeping"
       screenOptions={{
         tabBarStyle,
+        tabBarItemStyle: { marginHorizontal: 0, marginVertical: 0, borderRadius: 0 },
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.mutedForeground,
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
+        tabBarInactiveTintColor: '#94a0b3',
+        tabBarLabelStyle: { fontFamily: Font.medium, fontSize: 12, lineHeight: 14 },
         tabBarHideOnKeyboard: true,
         headerShown: false,
         sceneStyle: { backgroundColor: colors.background },
@@ -95,7 +119,7 @@ function StaffTabNavigator() {
         component={RoomsListScreen}
         options={{
           tabBarIcon: ({ focused }) => <TabIcon name="bed" focused={focused} />,
-          tabBarLabel: t('navigation.housekeeping'),
+          tabBarLabel: ({ focused }) => <TabLabel label={t('navigation.housekeeping')} focused={focused} />,
         }}
       />
       <StaffTab.Screen
@@ -105,7 +129,7 @@ function StaffTabNavigator() {
           tabBarIcon: ({ focused }) => (
             <TabIcon name="calendar" focused={focused} />
           ),
-          tabBarLabel: t('navigation.schedule'),
+          tabBarLabel: ({ focused }) => <TabLabel label={t('navigation.schedule')} focused={focused} />,
         }}
       />
       {canAccessChat && (
@@ -116,7 +140,7 @@ function StaffTabNavigator() {
             tabBarIcon: ({ focused }) => (
               <TabIcon name="chat" focused={focused} />
             ),
-            tabBarLabel: t('navigation.chat'),
+            tabBarLabel: ({ focused }) => <TabLabel label={t('navigation.chat')} focused={focused} />,
           }}
         />
       )}
@@ -127,7 +151,7 @@ function StaffTabNavigator() {
           tabBarIcon: ({ focused }) => (
             <TabIcon name="user" focused={focused} />
           ),
-          tabBarLabel: t('navigation.profile'),
+          tabBarLabel: ({ focused }) => <TabLabel label={t('navigation.profile')} focused={focused} />,
         }}
       />
     </StaffTab.Navigator>
@@ -145,9 +169,10 @@ function AdminTabNavigator() {
       initialRouteName="Housekeeping"
       screenOptions={{
         tabBarStyle,
+        tabBarItemStyle: { marginHorizontal: 0, marginVertical: 0, borderRadius: 0 },
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.mutedForeground,
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
+        tabBarInactiveTintColor: '#94a0b3',
+        tabBarLabelStyle: { fontFamily: Font.medium, fontSize: 12, lineHeight: 14 },
         tabBarHideOnKeyboard: true,
         headerShown: false,
         sceneStyle: { backgroundColor: colors.background },
@@ -162,7 +187,7 @@ function AdminTabNavigator() {
         component={RoomsListScreen}
         options={{
           tabBarIcon: ({ focused }) => <TabIcon name="bed" focused={focused} />,
-          tabBarLabel: t('navigation.housekeeping'),
+          tabBarLabel: ({ focused }) => <TabLabel label={t('navigation.housekeeping')} focused={focused} />,
         }}
       />
       <AdminTab.Screen
@@ -172,7 +197,7 @@ function AdminTabNavigator() {
           tabBarIcon: ({ focused }) => (
             <TabIcon name="calendar" focused={focused} />
           ),
-          tabBarLabel: t('navigation.schedule'),
+          tabBarLabel: ({ focused }) => <TabLabel label={t('navigation.schedule')} focused={focused} />,
         }}
       />
       {canAccessChat && (
@@ -183,7 +208,7 @@ function AdminTabNavigator() {
             tabBarIcon: ({ focused }) => (
               <TabIcon name="chat" focused={focused} />
             ),
-            tabBarLabel: t('navigation.chat'),
+            tabBarLabel: ({ focused }) => <TabLabel label={t('navigation.chat')} focused={focused} />,
           }}
         />
       )}
@@ -194,7 +219,7 @@ function AdminTabNavigator() {
           tabBarIcon: ({ focused }) => (
             <TabIcon name="user" focused={focused} />
           ),
-          tabBarLabel: t('navigation.profile'),
+          tabBarLabel: ({ focused }) => <TabLabel label={t('navigation.profile')} focused={focused} />,
         }}
       />
     </AdminTab.Navigator>
@@ -213,7 +238,7 @@ function AppNavigator() {
       user?.hotelCode ?? user?.assignedHotels?.[0] ?? DEFAULT_HOTEL_CODE;
     setSelectedHotel({
       hotelCode,
-      name: user?.hotelName ?? hotelCode,
+      name: getHotelDisplayName(hotelCode, user?.hotelName),
     });
   }, [selectedHotel, setSelectedHotel, user]);
 

@@ -1,23 +1,21 @@
 import React, { useMemo, useState } from 'react';
+import * as RN from 'react-native';
 import {
   ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
-  Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { Screen } from '../components/layout/Screen';
 import { Icon } from '../components/ui/Icon';
 import { getApiErrorMessage } from '../lib/api';
 import { colors, radii } from '../lib/theme';
-import { DEFAULT_HOTEL_CODE } from '../lib/propertyConfig';
+import { DEFAULT_HOTEL_CODE, getHotelDisplayName } from '../lib/propertyConfig';
 import { useAuth } from '../modules/auth/useAuth';
 import { useHotelStore } from '../modules/hotel/useHotelStore';
 import { useTranslation } from 'react-i18next';
-import { HotelSelector } from '../components/HotelSelector';
 import {
   useAvailableSwapEmployees,
   useCreateScheduleSwap,
@@ -31,8 +29,21 @@ const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const FALLBACK_START_HOUR = 9;
 const DEFAULT_VISIBLE_HOURS = 8;
 const HOUR_HEIGHT = 72;
-const WEEK_TIME_GUTTER = 44;
-const WEEK_VISIBLE_DAYS = 6;
+const WEEK_VISIBLE_DAYS = 7;
+
+function ScheduleText({ style, ...props }: React.ComponentProps<typeof RN.Text>) {
+  const resolvedStyle = RN.StyleSheet.flatten(style) as { fontWeight?: string | number } | null;
+  const fontWeight = resolvedStyle?.fontWeight;
+  const fontFamily = fontWeight === '800' || fontWeight === '700'
+    ? 'Geist_700Bold'
+    : fontWeight === '600'
+      ? 'Geist_500Medium'
+      : 'Geist_400Regular';
+
+  return <RN.Text {...props} style={[{ fontFamily }, style]} />;
+}
+
+const Text = ScheduleText;
 
 function dateToInput(value: Date) {
   const year = value.getFullYear();
@@ -54,9 +65,7 @@ function addMonths(value: Date, delta: number) {
 }
 
 function startOfWeek(value: Date) {
-  const day = value.getDay();
-  const mondayOffset = day === 0 ? -6 : 1 - day;
-  return addDays(value, mondayOffset);
+  return addDays(value, -value.getDay());
 }
 
 function startOfMonth(value: Date) {
@@ -169,12 +178,12 @@ function isVisibleSchedule(schedule: StaffSchedule) {
 
 function shiftCardColors(accepted: boolean, pendingSwap: boolean) {
   if (pendingSwap) {
-    return { backgroundColor: '#fff7ed', borderColor: '#f59e0b' };
+    return { backgroundColor: colors.stageCleaning, borderColor: colors.warning };
   }
   if (accepted) {
-    return { backgroundColor: '#ecfdf5', borderColor: '#16a34a' };
+    return { backgroundColor: colors.stageReady, borderColor: colors.success };
   }
-  return { backgroundColor: '#eff6ff', borderColor: colors.primary };
+  return { backgroundColor: colors.stageToClean, borderColor: colors.primary };
 }
 
 function actualOverlay(schedule: StaffSchedule) {
@@ -203,10 +212,11 @@ function groupByDate(schedules: StaffSchedule[]) {
 
 export function ScheduleScreen() {
   const { t } = useTranslation();
-  const { width: screenWidth } = useWindowDimensions();
   const { user } = useAuth();
   const { selectedHotel } = useHotelStore();
   const hotelCode = selectedHotel?.hotelCode ?? user?.hotelCode ?? DEFAULT_HOTEL_CODE;
+  const hotelName = getHotelDisplayName(hotelCode, selectedHotel?.name ?? user?.hotelName) || hotelCode;
+  const hotelInitial = hotelName.trim().charAt(0).toUpperCase() || 'H';
   const [viewMode, setViewMode] = useState<ScheduleViewMode>('week');
   const [selectedDate, setSelectedDate] = useState(dateToInput(startOfWeek(new Date())));
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -244,7 +254,6 @@ export function ScheduleScreen() {
     [schedules, selectedDate],
   );
   const dayBounds = useMemo(() => timelineBounds(daySchedules), [daySchedules]);
-  const weekBounds = useMemo(() => timelineBounds(schedules), [schedules]);
   const errorMessage = scheduleQuery.error ? getApiErrorMessage(scheduleQuery.error) : null;
   const monthCellsForView = useMemo(() => monthCells(monthDate), [monthDate]);
   const currentSchedule = daySchedules[0];
@@ -252,8 +261,14 @@ export function ScheduleScreen() {
     () => schedules.find((schedule) => schedule.id === swapScheduleId) ?? currentSchedule,
     [currentSchedule, schedules, swapScheduleId],
   );
-  const scheduleContentWidth = Math.max(300, screenWidth - 32);
-  const weekDayWidth = Math.max(44, (scheduleContentWidth - WEEK_TIME_GUTTER) / WEEK_VISIBLE_DAYS);
+  const weekTotalHours = Math.round(schedules.reduce((total, schedule) => {
+    const range = scheduleMinutes(schedule);
+    return total + (range.end - range.start);
+  }, 0) / 60);
+  const currentWeekStart = dateToInput(startOfWeek(new Date()));
+  const weekLabel = dateToInput(weekStart) === currentWeekStart
+    ? t('schedule.thisWeek')
+    : formatWeekTitle(weekStart);
 
   const availableEmployeesQuery = useAvailableSwapEmployees({
     date: activeSwapSchedule?.scheduleDate ?? selectedDate,
@@ -282,6 +297,11 @@ export function ScheduleScreen() {
   const openDayFromWeek = (dateInput: string) => {
     setSelectedDate(dateInput);
     setViewMode('day');
+  };
+
+  const moveWeek = (delta: number) => {
+    setSelectedDate(dateToInput(addDays(weekStart, delta * 7)));
+    setViewMode('week');
   };
 
   const openSwap = (schedule?: StaffSchedule) => {
@@ -534,107 +554,97 @@ export function ScheduleScreen() {
   const renderWeekBody = () => {
     if (scheduleQuery.isLoading) {
       return (
-        <View style={{ minHeight: 220, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ minHeight: 260, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={colors.primary} />
         </View>
       );
     }
 
-    const timelineHeight = (weekBounds.endHour - weekBounds.startHour) * HOUR_HEIGHT;
-    const timelineStartMinute = weekBounds.startHour * 60;
-    const gridWidth = WEEK_TIME_GUTTER + weekDayWidth * WEEK_VISIBLE_DAYS;
-
     return (
-      <View style={{ width: gridWidth }}>
-          <View style={{ height: 58, flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.border }}>
-            <View style={{ width: WEEK_TIME_GUTTER }} />
-            {weekDays.map((day) => {
-              const input = dateToInput(day);
-              const active = input === selectedDate;
-              const hasShift = (schedulesByDate[input] ?? []).length > 0;
-              return (
-                <TouchableOpacity
-                  key={input}
-                  onPress={() => openDayFromWeek(input)}
-                  style={{
-                    width: weekDayWidth,
-                    paddingTop: 8,
-                    paddingHorizontal: 3,
-                    backgroundColor: active ? colors.selected : colors.card,
-                    borderLeftWidth: 1,
-                    borderLeftColor: colors.border,
-                  }}
-                >
-                  <Text style={{ fontSize: 18, fontWeight: '800', color: active ? colors.primary : colors.foreground }}>
-                    {day.getDate()}
-                  </Text>
-                  <Text style={{ marginTop: 1, fontSize: 10, fontWeight: '700', color: colors.mutedForeground }}>
-                    {day.toLocaleDateString(undefined, { weekday: 'short' })}
-                  </Text>
-                  {hasShift ? (
-                    <View style={{ marginTop: 5, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
-                  ) : null}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+      <View style={{ backgroundColor: colors.card, borderRadius: radii.xl, overflow: 'hidden' }}>
+        {weekDays.map((day, index) => {
+          const input = dateToInput(day);
+          const daySchedulesForView = schedulesByDate[input] ?? [];
+          const isToday = input === dateToInput(new Date());
+          const isPast = input < dateToInput(new Date());
+          const dayName = isToday
+            ? t('schedule.today')
+            : input === dateToInput(addDays(new Date(), 1))
+              ? t('schedule.tomorrow')
+              : day.toLocaleDateString(undefined, { weekday: 'long' });
+          const totalMinutes = daySchedulesForView.reduce((total, schedule) => {
+            const range = scheduleMinutes(schedule);
+            return total + (range.end - range.start);
+          }, 0);
 
-          <View style={{ height: timelineHeight }}>
-            {Array.from({ length: weekBounds.endHour - weekBounds.startHour + 1 }).map((_, index) => {
-              const hour = weekBounds.startHour + index;
-              return (
-                <View
-                  key={hour}
-                  style={{
-                    position: 'absolute',
-                    top: index * HOUR_HEIGHT,
-                    left: 0,
-                    right: 0,
-                    height: 1,
-                    backgroundColor: colors.border,
-                  }}
-                >
-                  <Text style={{ position: 'absolute', top: index === 0 ? 6 : -18, left: 8, fontSize: 10, color: colors.mutedForeground }}>
-                    {formatHour(hour)}
+          return (
+            <View key={input} style={{ flexDirection: 'row', minHeight: 96, paddingHorizontal: 14, paddingVertical: 12, gap: 12, borderBottomWidth: index === weekDays.length - 1 ? 0 : 1, borderBottomColor: colors.border, opacity: isPast && !isToday ? 0.55 : 1 }}>
+              <TouchableOpacity
+                onPress={() => openDayFromWeek(input)}
+                style={{ width: 48, height: 52, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? colors.primary : '#f4f7fb' }}
+                activeOpacity={0.75}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '800', color: isToday ? colors.primaryForeground : colors.mutedForeground }}>
+                  {day.toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase()}
+                </Text>
+                <Text style={{ marginTop: 2, fontSize: 23, lineHeight: 26, fontWeight: '800', color: isToday ? colors.primaryForeground : colors.foreground }}>
+                  {day.getDate()}
+                </Text>
+              </TouchableOpacity>
+
+              <View style={{ flex: 1, gap: 8 }}>
+                <View style={{ minHeight: 24, flexDirection: 'row', alignItems: 'center' }}>
+                  <Text style={{ flex: 1, fontSize: 15, fontWeight: '800', color: colors.foreground }} numberOfLines={1}>
+                    {dayName.charAt(0).toUpperCase() + dayName.slice(1)}
                   </Text>
+                  {daySchedulesForView.length > 0 ? (
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: colors.mutedForeground }}>{Math.round(totalMinutes / 60)} h</Text>
+                  ) : (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: radii.pill, backgroundColor: colors.stageReady }}>
+                      <Icon name="bed" size={12} color="#2f6b4c" />
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#2f6b4c' }}>{t('schedule.off')}</Text>
+                    </View>
+                  )}
                 </View>
-              );
-            })}
 
-            {weekDays.map((day, dayIndex) => (
-              <View
-                key={`line-${dateToInput(day)}`}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  bottom: 0,
-                  left: WEEK_TIME_GUTTER + dayIndex * weekDayWidth,
-                  width: 1,
-                  backgroundColor: colors.border,
-                }}
-              />
-            ))}
-
-            {schedules.map((schedule) => {
-              const dayIndex = weekDays.findIndex((day) => dateToInput(day) === schedule.scheduleDate);
-              if (dayIndex < 0) return null;
-              const range = scheduleMinutes(schedule);
-              const top = ((range.start - timelineStartMinute) / 60) * HOUR_HEIGHT;
-              const height = Math.max(42, ((range.end - range.start) / 60) * HOUR_HEIGHT);
-              return renderShiftBlock(
-                schedule,
-                top,
-                height,
-                WEEK_TIME_GUTTER + dayIndex * weekDayWidth + 3,
-                undefined,
-                weekDayWidth - 6,
-                true,
-                () => openDayFromWeek(schedule.scheduleDate),
-                schedule.status === 'Published' ? () => openSwap(schedule) : undefined,
-              );
-            })}
-          </View>
-        </View>
+                {daySchedulesForView.slice(0, 3).map((schedule) => {
+                  const pendingSwap = pendingSwapScheduleIds.has(schedule.id);
+                  const accepted = schedule.status === 'Accepted';
+                  const card = shiftCardColors(accepted, pendingSwap);
+                  return (
+                    <TouchableOpacity
+                      key={schedule.id}
+                      onPress={() => openDayFromWeek(input)}
+                      activeOpacity={0.8}
+                      style={{ minHeight: 54, borderRadius: radii.md, borderWidth: 1, borderColor: card.borderColor, borderLeftWidth: 3, backgroundColor: card.backgroundColor, paddingHorizontal: 10, paddingVertical: 7 }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 13, fontWeight: '800', color: colors.foreground }} numberOfLines={1}>
+                            {hotelName}
+                          </Text>
+                          <Text style={{ marginTop: 2, fontSize: 11, fontWeight: '600', color: accepted ? colors.primary : colors.mutedForeground }} numberOfLines={1}>
+                            {formatClock(schedule.plannedStartTime)} - {formatClock(schedule.plannedEndTime)}
+                          </Text>
+                        </View>
+                        <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: accepted ? colors.primary : '#9db2d9' }}>
+                          <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primaryForeground }}>{hotelInitial}</Text>
+                        </View>
+                        {schedule.status === 'Published' ? (
+                          <TouchableOpacity onPress={() => openSwap(schedule)} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: colors.card }}>
+                            <Text style={{ fontSize: 10, fontWeight: '800', color: colors.primary }}>{t('schedule.swap')}</Text>
+                          </TouchableOpacity>
+                        ) : null}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+                {daySchedulesForView.length > 3 ? <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>{t('schedule.viewAll', { n: daySchedulesForView.length })}</Text> : null}
+              </View>
+            </View>
+          );
+        })}
+      </View>
     );
   };
 
@@ -699,65 +709,42 @@ export function ScheduleScreen() {
   return (
     <Screen>
       <ScrollView
-        style={{ flex: 1 }}
+        style={{ flex: 1, fontFamily: 'Geist_400Regular' } as object}
         contentContainerStyle={{
           paddingHorizontal: 16,
-          paddingTop: 18,
-          paddingBottom: 96,
+          paddingTop: 12,
+          paddingBottom: 120,
         }}
       >
-        <View style={{ marginBottom: 14 }}>
-          <HotelSelector />
+        <View style={{ marginBottom: 16 }}>
+          <Text style={{ fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: colors.foreground }}>
+            {t('schedule.title')}
+          </Text>
 
-          <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.72}
-              style={{ flex: 1, fontSize: 18, lineHeight: 22, fontWeight: '800', color: colors.foreground }}
-            >
-              {viewMode === 'week'
-                ? formatWeekTitle(weekStart)
-                : viewMode === 'month'
-                  ? selectedDateObject.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
-                  : formatDayTitle(selectedDateObject)}
-            </Text>
-
-            <TouchableOpacity
-              onPress={() => setModeOpen(true)}
-              style={{
-                minWidth: 60,
-                height: 40,
-                borderRadius: radii.pill,
-                borderWidth: 1,
-                borderColor: colors.input,
-                paddingHorizontal: 12,
-                backgroundColor: colors.card,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-              activeOpacity={0.75}
-            >
-              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.foreground }}>{t(`schedule.${viewMode}`)}</Text>
+          <View style={{ marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <TouchableOpacity onPress={() => moveWeek(-1)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }} activeOpacity={0.75}>
+              <Text style={{ fontSize: 25, lineHeight: 28, color: colors.foreground }}>{'‹'}</Text>
             </TouchableOpacity>
+            <TouchableOpacity onPress={openCalendar} style={{ flex: 1, alignItems: 'center' }} activeOpacity={0.75}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: colors.foreground }}>{weekLabel}</Text>
+                <Icon name="chevron-down" size={16} color={colors.mutedForeground} />
+              </View>
+              <Text style={{ marginTop: 3, fontSize: 12, color: colors.mutedForeground }}>
+                {formatWeekTitle(weekStart)} · {t('schedule.hours', { h: weekTotalHours })}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => moveWeek(1)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }} activeOpacity={0.75}>
+              <Text style={{ fontSize: 25, lineHeight: 28, color: colors.foreground }}>{'›'}</Text>
+            </TouchableOpacity>
+          </View>
 
-            <TouchableOpacity
-              onPress={openCalendar}
-              accessibilityRole="button"
-              accessibilityLabel={t('schedule.chooseDate')}
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: radii.pill,
-                borderWidth: 1,
-                borderColor: colors.input,
-                backgroundColor: colors.card,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-              activeOpacity={0.75}
-            >
-              <Icon name="calendar" size={18} color={colors.primary} />
+          <View style={{ marginTop: 12, flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+            <TouchableOpacity onPress={() => setModeOpen(true)} style={{ minHeight: 34, borderRadius: radii.pill, paddingHorizontal: 12, backgroundColor: colors.selected, alignItems: 'center', justifyContent: 'center' }} activeOpacity={0.75}>
+              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>{t(`schedule.${viewMode}`)}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={openCalendar} accessibilityRole="button" accessibilityLabel={t('schedule.chooseDate')} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.selected, alignItems: 'center', justifyContent: 'center' }} activeOpacity={0.75}>
+              <Icon name="calendar" size={16} color={colors.primary} />
             </TouchableOpacity>
           </View>
 

@@ -13,3 +13,18 @@ export function setActiveOrgId(orgId?: string | null) {
 }
 export const DEFAULT_HOTEL_CODE = 'COTBA';
 
+// Reference-app display names used while the hotel directory is loading or
+// when a session only contains the hotel code.
+export const HOTEL_DISPLAY_NAMES: Record<string, string> = {
+  COTBA: 'Hampton Inn Cotulla',
+};
+
+export function getHotelDisplayName(code?: string | null, name?: string | null) {
+  const normalizedCode = code?.trim().toUpperCase();
+  const normalizedName = name?.trim();
+  if (normalizedName && (!normalizedCode || normalizedName.toUpperCase() !== normalizedCode)) {
+    return normalizedName;
+  }
+  return (normalizedCode && HOTEL_DISPLAY_NAMES[normalizedCode]) || normalizedName || normalizedCode || '';
+}
+

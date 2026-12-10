@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { DEFAULT_ORG_ID } from '../../lib/propertyConfig';
+import { DEFAULT_ORG_ID, getHotelDisplayName } from '../../lib/propertyConfig';
 
 type HotelItem = {
   hotelCode: string;
@@ -23,9 +23,12 @@ async function fetchHotels(allowedHotelCodes?: string[], includeAllHotels = fals
     [];
   const allowed = new Set((allowedHotelCodes ?? []).map((code) => code.toUpperCase()));
   return list
-    .filter((h) => h?.hotelCode && h?.name)
+    .filter((h) => h?.hotelCode)
     .filter((h) => includeAllHotels || allowed.has(String(h.hotelCode).toUpperCase()))
-    .map((h) => ({ hotelCode: h.hotelCode, name: h.name }));
+    .map((h) => ({
+      hotelCode: String(h.hotelCode).toUpperCase(),
+      name: getHotelDisplayName(h.hotelCode, h.name ?? h.hotelName ?? h.displayName) || String(h.hotelCode).toUpperCase(),
+    }));
 }
 
 export function useHotels(allowedHotelCodes?: string[], includeAllHotels = false) {

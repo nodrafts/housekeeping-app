@@ -5,6 +5,7 @@ import { useHotelStore } from '../modules/hotel/useHotelStore';
 import { useTranslation } from 'react-i18next';
 import { appLanguage, changeAppLanguage, type AppLanguage } from '../i18n';
 import { colors, radii } from '../lib/theme';
+import { BigButton } from '../components/ui/BigButton';
 
 export function SettingsScreen() {
   const { t } = useTranslation();
@@ -43,13 +44,7 @@ export function SettingsScreen() {
         </View>
       </View>
 
-      <TouchableOpacity
-        onPress={handleLogout}
-        accessibilityRole="button"
-        style={{ backgroundColor: '#fff1f2', borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: '#fecaca' }}
-      >
-        <Text style={{ fontSize: 14, fontWeight: '600', color: '#b91c1c' }}>{t('common.logout')}</Text>
-      </TouchableOpacity>
+      <BigButton label={t('common.logout')} icon="x" variant="danger" onPress={handleLogout} />
     </ScrollView>
   );
 }

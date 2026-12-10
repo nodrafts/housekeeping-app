@@ -11,7 +11,7 @@ import { useAssignments } from '../modules/housekeeping/useAssignments';
 import { useAllIncidents, getOpenIncidentsForRoom } from '../modules/housekeeping/useIncidents';
 import { useMessages } from '../modules/chat/useMessages';
 import { useHotelStore } from '../modules/hotel/useHotelStore';
-import { DEFAULT_HOTEL_CODE } from '../lib/propertyConfig';
+import { DEFAULT_HOTEL_CODE, getHotelDisplayName } from '../lib/propertyConfig';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Dashboard'>;
 
@@ -21,6 +21,7 @@ export function DashboardScreen({ navigation }: Partial<Props>) {
   const { user, logout } = useAuth();
   const { selectedHotel } = useHotelStore();
   const hotelCode = selectedHotel?.hotelCode ?? user?.hotelCode ?? DEFAULT_HOTEL_CODE;
+  const hotelName = getHotelDisplayName(hotelCode, selectedHotel?.name ?? user?.hotelName) || hotelCode;
   const { data: assignments = [] } = useAssignments(hotelCode);
   const { data: allIncidents = [] } = useAllIncidents(hotelCode);
   const { data: messages = [] } = useMessages('housekeeping-maintenance', 20);
@@ -86,7 +87,7 @@ export function DashboardScreen({ navigation }: Partial<Props>) {
               <Text style={{ fontSize: 12, color: '#2563eb', marginTop: 1, fontWeight: '500' }}>{user.designation}</Text>
             )}
             <Text style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>
-              🏨 {selectedHotel?.name ?? user?.hotelName ?? '—'}
+              🏨 {hotelName}
             </Text>
           </View>
           <TouchableOpacity

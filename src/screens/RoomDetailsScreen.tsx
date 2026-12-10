@@ -20,6 +20,7 @@ import { DEFAULT_HOTEL_CODE } from '../lib/propertyConfig';
 import { skipIncompleteChecklist } from '../modules/housekeeping/checklist';
 import { useTranslation } from 'react-i18next';
 import { formatCleaningElapsed } from '../modules/housekeeping/cleaningTimer';
+import { BigButton } from '../components/ui/BigButton';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'RoomDetails'>;
 
@@ -111,11 +112,11 @@ export function RoomDetailsScreen({ route, navigation }: Props) {
 
   return (
     <Screen>
-      <View style={{ minHeight: 58, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary }}>
+      <View style={{ minHeight: 58, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border }}>
         <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: colors.primaryForeground, fontSize: 32, lineHeight: 34 }}>‹</Text>
+          <Text style={{ color: colors.primary, fontSize: 32, lineHeight: 34 }}>‹</Text>
         </TouchableOpacity>
-        <Text style={{ marginLeft: 4, color: colors.primaryForeground, fontSize: 18, fontWeight: '800' }}>{t('navigation.roomDetails')}</Text>
+        <Text style={{ marginLeft: 4, color: colors.foreground, fontSize: 18, fontWeight: '800' }}>{t('navigation.roomDetails')}</Text>
       </View>
       <View
         style={{
@@ -141,7 +142,7 @@ export function RoomDetailsScreen({ route, navigation }: Props) {
           <View
             style={{
               borderRadius: radii.pill,
-              backgroundColor: isCleaning ? '#fef3c7' : isReady ? '#dcfce7' : colors.muted,
+              backgroundColor: isCleaning ? colors.stageCleaning : isReady ? colors.stageReady : colors.stageToClean,
               paddingHorizontal: 10,
               paddingVertical: 5,
             }}
@@ -150,14 +151,14 @@ export function RoomDetailsScreen({ route, navigation }: Props) {
               style={{
                 fontSize: 11,
                 fontWeight: '800',
-                color: isCleaning ? '#92400e' : isReady ? '#166534' : colors.foreground,
+                color: isCleaning ? colors.warning : isReady ? colors.success : colors.foreground,
               }}
             >
               {t(isCleaning ? 'status.cleaning' : isReady ? 'status.ready' : data.status === 'STAY_OVER' ? 'status.stayOver' : 'status.checkout')}
             </Text>
           </View>
           {elapsed ? (
-            <Text style={{ fontSize: 13, fontWeight: '800', color: '#92400e' }}>{elapsed}</Text>
+            <Text style={{ fontSize: 13, fontWeight: '800', color: colors.warning }}>{elapsed}</Text>
           ) : null}
         </View>
       </View>
@@ -214,52 +215,28 @@ export function RoomDetailsScreen({ route, navigation }: Props) {
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: radii.pill,
-              backgroundColor: '#dcfce7',
+              backgroundColor: colors.stageReady,
             }}
           >
-            <Text style={{ fontSize: 14, fontWeight: '800', color: '#166534' }}>{t('checklist.roomReady')}</Text>
+            <Text style={{ fontSize: 14, fontWeight: '800', color: colors.success }}>{t('checklist.roomReady')}</Text>
           </View>
         ) : (
-          <TouchableOpacity
+          <BigButton
+            label={updateStatus.isPending ? t('common.saving') : t('checklist.markReady')}
+            icon="check"
             onPress={completeRoom}
-            disabled={updateStatus.isPending}
-            style={{
-              marginTop: 8,
-              height: 48,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: radii.pill,
-              backgroundColor: colors.primary,
-              opacity: updateStatus.isPending ? 0.55 : 1,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Icon name="check" size={17} color={colors.primaryForeground} strokeWidth={2.5} />
-              <Text style={{ fontSize: 14, fontWeight: '800', color: colors.primaryForeground }}>
-                {updateStatus.isPending ? t('common.saving') : t('checklist.markReady')}
-              </Text>
-            </View>
-          </TouchableOpacity>
+            loading={updateStatus.isPending}
+            style={{ marginTop: 8 }}
+          />
         )}
 
-        <TouchableOpacity
+        <BigButton
+          label={t('issue.report')}
+          icon="alert-circle"
+          variant="secondary"
           onPress={() => setHelpOpen(true)}
-          style={{
-            marginTop: 12,
-            height: 48,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: radii.pill,
-            borderWidth: 1.5,
-            borderColor: colors.input,
-            backgroundColor: colors.card,
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon name="alert-circle" size={17} color={colors.foreground} />
-            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.foreground }}>{t('issue.report')}</Text>
-          </View>
-        </TouchableOpacity>
+          style={{ marginTop: 12 }}
+        />
       </ScrollView>
 
       <ReportIssueModal
