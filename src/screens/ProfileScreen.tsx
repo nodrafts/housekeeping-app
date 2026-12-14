@@ -11,7 +11,7 @@ import { useAuth } from '../modules/auth/useAuth';
 import { useHotelStore } from '../modules/hotel/useHotelStore';
 import { useRole } from '../modules/auth/useRole';
 import { appLanguage, changeAppLanguage, type AppLanguage } from '../i18n';
-import { colors, radii } from '../lib/theme';
+import { colors } from '../lib/theme';
 import { getHotelDisplayName } from '../lib/propertyConfig';
 import { PRIVACY_URL, SUPPORT_URL, TERMS_URL } from '../lib/legal';
 
@@ -111,7 +111,17 @@ export function ProfileScreen() {
           <Text style={{ marginHorizontal: 4, marginBottom: 8, fontSize: 12, fontWeight: '800', letterSpacing: 0.7, color: colors.mutedForeground }}>
             {t('profile.language')}
           </Text>
-          <View style={{ flexDirection: 'row', padding: 4, borderRadius: radii.pill, backgroundColor: '#e4eaf3' }}>
+          <View
+            style={{
+              height: 58,
+              flexDirection: 'row',
+              padding: 4,
+              borderRadius: 12,
+              backgroundColor: colors.muted,
+              borderWidth: 1,
+              borderColor: 'rgba(18, 26, 40, 0.04)',
+            }}
+          >
             {(['en', 'es'] as AppLanguage[]).map((language) => {
               const selected = appLanguage() === language;
               return (
@@ -120,7 +130,22 @@ export function ProfileScreen() {
                   onPress={() => changeAppLanguage(language)}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  style={{ flex: 1, minHeight: 46, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.card : 'transparent' }}
+                  style={{
+                    flex: 1,
+                    borderRadius: 9,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: selected ? colors.card : 'transparent',
+                    ...(selected
+                      ? {
+                          shadowColor: colors.foreground,
+                          shadowOpacity: 0.1,
+                          shadowRadius: 7,
+                          shadowOffset: { width: 0, height: 2 },
+                          elevation: 2,
+                        }
+                      : {}),
+                  }}
                 >
                   <Text style={{ fontSize: 14, fontWeight: '700', color: selected ? colors.foreground : colors.mutedForeground }}>
                     {language === 'en' ? 'US  English' : 'MX  Español'}
@@ -145,7 +170,9 @@ export function ProfileScreen() {
                 <Text style={{ marginTop: 2, fontSize: 13, color: colors.mutedForeground }}>{hotelCode}</Text>
               </View>
             </View>
-            <HotelSelector trigger="change" onHotelChange={() => undefined} />
+            <View style={{ marginTop: 14 }}>
+              <HotelSelector trigger="change" onHotelChange={() => undefined} />
+            </View>
           </Card>
         </View>
 

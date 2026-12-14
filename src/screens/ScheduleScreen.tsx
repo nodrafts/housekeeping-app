@@ -235,6 +235,14 @@ export function ScheduleScreen() {
     enabled: !!user?.id,
   });
 
+  const calendarScheduleQuery = useStaffSchedules({
+    hotelCode,
+    employeeId: user?.id,
+    dateFrom: dateToInput(startOfMonth(visibleMonth)),
+    dateTo: dateToInput(endOfMonth(visibleMonth)),
+    enabled: calendarOpen && !!user?.id,
+  });
+
   const createSwap = useCreateScheduleSwap();
 
   const schedules = useMemo(
@@ -249,6 +257,15 @@ export function ScheduleScreen() {
   const dayBounds = useMemo(() => timelineBounds(daySchedules), [daySchedules]);
   const errorMessage = scheduleQuery.error ? getApiErrorMessage(scheduleQuery.error) : null;
   const monthCellsForView = useMemo(() => monthCells(monthDate), [monthDate]);
+  const calendarSchedules = useMemo(
+    () => (calendarScheduleQuery.data ?? []).filter(isVisibleSchedule),
+    [calendarScheduleQuery.data],
+  );
+  const calendarHours = Math.round(calendarSchedules.reduce((total, schedule) => {
+    const range = scheduleMinutes(schedule);
+    return total + (range.end - range.start);
+  }, 0) / 60);
+  const calendarWorkDays = new Set(calendarSchedules.map((schedule) => schedule.scheduleDate)).size;
   const currentSchedule = daySchedules[0];
   const activeSwapSchedule = useMemo(
     () => schedules.find((schedule) => schedule.id === swapScheduleId) ?? currentSchedule,
@@ -805,65 +822,99 @@ export function ScheduleScreen() {
         </Pressable>
       </Modal>
 
-      <Modal visible={calendarOpen} transparent animationType="fade" onRequestClose={() => setCalendarOpen(false)}>
+      <Modal visible={calendarOpen} transparent animationType="slide" onRequestClose={() => setCalendarOpen(false)}>
         <Pressable
-          style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: 'rgba(15,23,42,0.42)' }}
+          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15,23,42,0.42)' }}
           onPress={() => setCalendarOpen(false)}
         >
           <View
-            style={{ borderRadius: radii.xl, backgroundColor: colors.card, padding: 16 }}
+            style={{
+              maxHeight: '78%',
+              borderTopLeftRadius: 22,
+              borderTopRightRadius: 22,
+              backgroundColor: '#f7f9fc',
+              paddingHorizontal: 16,
+              paddingTop: 8,
+              paddingBottom: 18,
+            }}
             onStartShouldSetResponder={() => true}
           >
+            <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: '#d4d9e1', marginBottom: 14 }} />
+
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <TouchableOpacity onPress={() => chooseMonth(-1)} style={{ padding: 8 }}>
-                <Text style={{ fontSize: 18, color: colors.primary }}>{'<'}</Text>
-              </TouchableOpacity>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.foreground }}>
+              <Text style={{ fontSize: 21, fontWeight: '800', letterSpacing: -0.4, color: colors.foreground }}>
                 {visibleMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
               </Text>
-              <TouchableOpacity onPress={() => chooseMonth(1)} style={{ padding: 8 }}>
-                <Text style={{ fontSize: 18, color: colors.primary }}>{'>'}</Text>
+              <TouchableOpacity
+                onPress={() => setCalendarOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+                style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Text style={{ fontSize: 22, lineHeight: 24, color: colors.mutedForeground }}>{'×'}</Text>
               </TouchableOpacity>
             </View>
 
-            <View style={{ flexDirection: 'row', marginBottom: 6 }}>
-              {DAYS.map((day, index) => (
-                <Text key={`${day}-${index}`} style={{ flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '800', color: colors.mutedForeground }}>
-                  {day}
-                </Text>
-              ))}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <TouchableOpacity onPress={() => chooseMonth(-1)} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 22, color: colors.foreground }}>{'‹'}</Text>
+              </TouchableOpacity>
+              <View style={{ alignItems: 'center' }}>
+                <Text style={{ fontSize: 18, fontWeight: '800', color: colors.foreground }}>{calendarHours} h</Text>
+                <Text style={{ marginTop: 1, fontSize: 12, color: colors.mutedForeground }}>{calendarWorkDays} work days</Text>
+              </View>
+              <TouchableOpacity onPress={() => chooseMonth(1)} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 22, color: colors.foreground }}>{'›'}</Text>
+              </TouchableOpacity>
             </View>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              {monthCells(visibleMonth).map((day, index) => {
-                const dateInput = day
-                  ? dateToInput(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day))
-                  : '';
-                const active = dateInput === selectedDate;
-                return (
-                  <TouchableOpacity
-                    key={`${index}-${day ?? 'blank'}`}
-                    disabled={!day}
-                    onPress={() => day && chooseDate(day)}
-                    style={{ width: `${100 / 7}%`, padding: 4 }}
-                  >
-                    <View
-                      style={{
-                        height: 38,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: radii.pill,
-                        backgroundColor: active ? colors.primary : 'transparent',
-                      }}
+            <View style={{ borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 6, paddingVertical: 8 }}>
+              <View style={{ flexDirection: 'row', marginBottom: 4 }}>
+                {DAYS.map((day, index) => (
+                  <Text key={`${day}-${index}`} style={{ flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '800', color: colors.mutedForeground }}>
+                    {day}
+                  </Text>
+                ))}
+              </View>
+
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {monthCells(visibleMonth).map((day, index) => {
+                  const dateInput = day
+                    ? dateToInput(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day))
+                    : '';
+                  const active = dateInput === selectedDate;
+                  const daySchedules = dateInput ? calendarSchedules.filter((schedule) => schedule.scheduleDate === dateInput) : [];
+                  const hasSchedule = daySchedules.length > 0;
+                  const selectedWeekStart = startOfWeek(inputToDate(selectedDate));
+                  const selectedWeekEnd = addDays(selectedWeekStart, 6);
+                  const cellDate = dateInput ? inputToDate(dateInput) : null;
+                  const inSelectedWeek = !!cellDate && cellDate >= selectedWeekStart && cellDate <= selectedWeekEnd;
+                  return (
+                    <TouchableOpacity
+                      key={`${index}-${day ?? 'blank'}`}
+                      disabled={!day}
+                      onPress={() => day && chooseDate(day)}
+                      style={{ width: `${100 / 7}%`, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: inSelectedWeek ? colors.selected : 'transparent' }}
                     >
-                      <Text style={{ fontSize: 14, fontWeight: active ? '800' : '600', color: active ? colors.primaryForeground : colors.foreground }}>
-                        {day ?? ''}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
+                      <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors.primary : 'transparent' }}>
+                        <Text style={{ fontSize: 14, fontWeight: active || hasSchedule ? '800' : '600', color: active ? colors.primaryForeground : colors.foreground }}>
+                          {day ?? ''}
+                        </Text>
+                      </View>
+                      {hasSchedule && !active ? <View style={{ position: 'absolute', bottom: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.primary }} /> : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </View>
+
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12, marginTop: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
+                <Text style={{ fontSize: 11, color: colors.mutedForeground }}>{hotelName}</Text>
+              </View>
+            </View>
+            <Text style={{ marginTop: 10, textAlign: 'center', fontSize: 12, color: colors.mutedForeground }}>Tap a day to see its week</Text>
           </View>
         </Pressable>
       </Modal>
