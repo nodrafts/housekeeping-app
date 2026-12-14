@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import {
   ActivityIndicator,
   Alert,
@@ -9,14 +10,16 @@ import {
   Pressable,
   ScrollView,
   Switch,
-  Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import Text from '../components/ui/AppText';
+import { Icon } from '../components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '../components/layout/Screen';
-import { colors, radii } from '../lib/theme';
+import { colors, Font, radii } from '../lib/theme';
+import { useTabBarStyle } from '../navigation/tabBarStyles';
 import { useAuthContext } from '../modules/auth/AuthProvider';
 import { createMessageId } from '../modules/chat/avro';
 import { realtimeChatClient } from '../modules/chat/realtimeClient';
@@ -94,6 +97,8 @@ function initials(value: string) {
 
 export function MessagingScreen() {
   const { t } = useTranslation();
+  const navigation = useNavigation<any>();
+  const tabBarStyle = useTabBarStyle();
   const { user, accessToken } = useAuthContext();
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [search, setSearch] = useState('');
@@ -116,6 +121,15 @@ export function MessagingScreen() {
     user,
     'perm_chat_channel_manage',
   );
+  const selectedChannelArchived =
+    selected?.kind === 'channel' && channelDetails?.isArchived === true;
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      tabBarStyle: selected ? { display: 'none' } : tabBarStyle,
+    });
+    return () => navigation.setOptions({ tabBarStyle });
+  }, [navigation, selected, tabBarStyle]);
 
   const channelsQuery = useConversationChannels();
   const peopleQuery = useConversationPeople(
@@ -283,8 +297,8 @@ export function MessagingScreen() {
     setChannelEditor(false);
   };
 
-  const send = () => {
-    const text = draft.trim();
+  const send = (value?: string) => {
+    const text = (typeof value === 'string' ? value : draft).trim();
     if (!text || !selected) return;
     const id = createMessageId();
     setLocalMessages(current => [
@@ -539,20 +553,20 @@ export function MessagingScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={64}
-      >
+      <View style={{ flex: 1 }}>
+        <KeyboardAvoidingView
+          style={{ flex: 1, minHeight: 0 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={64}
+        >
         <View
           style={{
-            minHeight: 68,
-            paddingHorizontal: 12,
+            minHeight: 66,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
             flexDirection: 'row',
             alignItems: 'center',
             backgroundColor: colors.background,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
           }}
         >
           <TouchableOpacity
@@ -560,31 +574,60 @@ export function MessagingScreen() {
             style={{
               width: 44,
               height: 44,
+              marginRight: 12,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: colors.border,
+              backgroundColor: colors.card,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text style={{ color: colors.foreground, fontSize: 30 }}>
-              ‹
+            <Text style={{ color: colors.foreground, fontSize: 22, lineHeight: 24 }}>
+              ←
             </Text>
           </TouchableOpacity>
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 14,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.selected,
+            }}
+          >
+            <Text style={{ color: colors.primary, fontFamily: Font.semibold, fontSize: 13 }}>
+              {selected.kind === 'person' ? initials(selected.title) : '#'}
+            </Text>
+            <View
+              style={{
+                position: 'absolute',
+                right: -1,
+                bottom: -1,
+                width: 9,
+                height: 9,
+                borderRadius: 5,
+                borderWidth: 2,
+                borderColor: colors.background,
+                backgroundColor: '#44a86a',
+              }}
+            />
+          </View>
           <View style={{ flex: 1 }}>
             <Text
               numberOfLines={1}
               style={{
                 color: colors.foreground,
-                fontSize: 17,
-                fontWeight: '800',
+                fontFamily: Font.semibold,
+                fontSize: 16,
+                lineHeight: 20,
               }}
             >
-              {selected.kind === 'channel'
-                ? `# ${selected.title}`
-                : selected.title}
+              {selected.kind === 'channel' ? `# ${selected.title}` : selected.title}
             </Text>
-            <Text style={{ marginTop: 2, color: colors.mutedForeground, fontSize: 11 }}>
-              {realtime.status === 'connected'
-                ? t('chat.connected')
-                : t('chat.reconnecting')}
+            <Text style={{ marginTop: 1, color: '#44a86a', fontFamily: Font.medium, fontSize: 11 }}>
+              {realtime.status === 'connected' ? 'Online' : t('chat.reconnecting')}
             </Text>
           </View>
           {selected.kind === 'channel' && (
@@ -598,7 +641,7 @@ export function MessagingScreen() {
                 justifyContent: 'center',
               }}
             >
-                <Text style={{ color: colors.mutedForeground, fontSize: 28 }}>
+                <Text style={{ color: colors.mutedForeground, fontSize: 24 }}>
                 ⋮
               </Text>
             </TouchableOpacity>
@@ -614,7 +657,28 @@ export function MessagingScreen() {
           <FlatList
             data={combinedMessages}
             keyExtractor={item => item.id}
-            contentContainerStyle={{ padding: 16, paddingBottom: 18 }}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 12 }}
+            ListHeaderComponent={
+              <View style={{ alignItems: 'center', paddingVertical: 10 }}>
+                <View
+                  style={{
+                    paddingHorizontal: 11,
+                    paddingVertical: 6,
+                    borderRadius: 10,
+                    backgroundColor: colors.card,
+                    shadowColor: '#121a28',
+                    shadowOpacity: 0.07,
+                    shadowRadius: 8,
+                    shadowOffset: { width: 0, height: 2 },
+                  }}
+                >
+                  <Text style={{ color: colors.mutedForeground, fontFamily: Font.medium, fontSize: 12 }}>
+                    Today
+                  </Text>
+                </View>
+              </View>
+            }
             ListEmptyComponent={
               <Text
                 style={{ textAlign: 'center', color: colors.mutedForeground }}
@@ -636,118 +700,144 @@ export function MessagingScreen() {
                   onPress={() => parsed && setIncident(parsed)}
                   style={{
                     alignSelf: mine ? 'flex-end' : 'flex-start',
-                    maxWidth: '84%',
-                    marginBottom: 12,
-                    borderRadius: 16,
-                    borderBottomRightRadius: mine ? 5 : 16,
-                    borderBottomLeftRadius: mine ? 16 : 5,
-                backgroundColor: mine ? colors.primary : colors.card,
+                    maxWidth: '82%',
+                    marginBottom: 6,
+                    borderRadius: 10,
+                    borderBottomRightRadius: mine ? 4 : 10,
+                    borderBottomLeftRadius: mine ? 10 : 4,
+                    backgroundColor: mine ? colors.primary : colors.card,
                     borderWidth: mine ? 0 : 1,
                     borderColor: parsed ? colors.warning : colors.border,
-                    paddingHorizontal: 13,
-                    paddingVertical: 10,
+                    paddingHorizontal: 11,
+                    paddingVertical: 7,
+                    shadowColor: '#121a28',
+                    shadowOpacity: mine ? 0 : 0.05,
+                    shadowRadius: 7,
+                    shadowOffset: { width: 0, height: 2 },
                   }}
                 >
-                  {!mine && (
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
                     <Text
                       style={{
-                        marginBottom: 4,
-                        fontSize: 11,
-                        fontWeight: '800',
-                        color: colors.primary,
+                        flexShrink: 1,
+                        color: mine ? colors.primaryForeground : colors.foreground,
+                        fontFamily: Font.regular,
+                        fontSize: 14,
+                        lineHeight: 19,
                       }}
                     >
-                      {item.senderName ?? item.senderEmail ?? t('chat.unknown')}
+                      {item.text}
                     </Text>
-                  )}
-                  <Text
-                    style={{
-                      color: mine
-                        ? colors.primaryForeground
-                        : colors.foreground,
-                      fontSize: 14,
-                      lineHeight: 19,
-                    }}
-                  >
-                    {item.text}
-                  </Text>
-                  {item.createdAt ? (
-                    <Text
-                      style={{
-                        marginTop: 5,
-                        alignSelf: 'flex-end',
-                        fontSize: 10,
-                        color: mine ? colors.primaryForeground : colors.mutedForeground,
-                        opacity: mine ? 0.72 : 1,
-                      }}
-                    >
-                      {new Date(item.createdAt).toLocaleTimeString([], {
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}
-                    </Text>
-                  ) : null}
+                    {item.createdAt ? (
+                      <Text
+                        style={{
+                          color: mine ? colors.primaryForeground : colors.mutedForeground,
+                          fontFamily: Font.regular,
+                          fontSize: 10,
+                          opacity: mine ? 0.72 : 1,
+                        }}
+                      >
+                        {new Date(item.createdAt).toLocaleTimeString([], {
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
+                      </Text>
+                    ) : null}
+                  </View>
                 </TouchableOpacity>
               );
             }}
           />
         )}
-        {!channelDetails?.isArchived && (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'flex-end',
-              padding: 12,
-              borderTopWidth: 1,
-              borderTopColor: colors.border,
-              backgroundColor: colors.card,
-            }}
+        {!selectedChannelArchived && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ flexGrow: 0, flexShrink: 0, maxHeight: 46 }}
+            contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 14, paddingBottom: 8, gap: 8 }}
           >
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              multiline
-              placeholder={t('chat.typeMessage')}
-              placeholderTextColor={colors.mutedForeground}
-              style={{
-                flex: 1,
-                maxHeight: 100,
-                minHeight: 44,
-                borderRadius: radii.pill,
-                borderWidth: 1,
-                borderColor: colors.border,
-                paddingHorizontal: 13,
-                paddingVertical: 11,
-                color: colors.foreground,
-              }}
-            />
-            <TouchableOpacity
-              disabled={!draft.trim()}
-              onPress={send}
-              style={{
-                minWidth: 62,
-                height: 44,
-                marginLeft: 8,
-                borderRadius: 14,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.primary,
-                opacity: draft.trim() ? 1 : 0.45,
-              }}
-            >
-              <Text
+            {['👍 OK', '✅ Done', '🧻 Need supplies', '🆘 Need help'].map(reply => (
+              <TouchableOpacity
+                key={reply}
+                onPress={() => send(reply)}
                 style={{
-                  color: colors.primaryForeground,
-                  fontSize: 13,
-                  fontWeight: '800',
+                  minHeight: 38,
+                  paddingHorizontal: 12,
+                  borderRadius: 11,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.card,
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
-                {t('chat.send')}
-              </Text>
-            </TouchableOpacity>
-          </View>
+                <Text style={{ color: colors.foreground, fontFamily: Font.medium, fontSize: 13 }}>
+                  {reply}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
         )}
-      </KeyboardAvoidingView>
+        <View
+          style={{
+            minHeight: 66,
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            gap: 8,
+            flexShrink: 0,
+            backgroundColor: colors.background,
+          }}
+        >
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            editable={!selectedChannelArchived}
+            multiline
+            placeholder={
+              selectedChannelArchived
+                ? 'This channel is archived'
+                : t('chat.writeMessage')
+            }
+            placeholderTextColor={colors.mutedForeground}
+            style={{
+              flex: 1,
+              maxHeight: 100,
+              minHeight: 44,
+              borderRadius: radii.pill,
+              borderWidth: 1,
+              borderColor: colors.border,
+              paddingHorizontal: 13,
+              paddingVertical: 11,
+              color: colors.foreground,
+              fontFamily: Font.regular,
+              fontSize: 14,
+              lineHeight: 20,
+              backgroundColor: colors.card,
+              outlineStyle: 'none' as any,
+              opacity: selectedChannelArchived ? 0.65 : 1,
+            }}
+          />
+          <TouchableOpacity
+            disabled={selectedChannelArchived || !draft.trim()}
+            onPress={send}
+            style={{
+              width: 44,
+              minWidth: 44,
+              height: 44,
+              borderRadius: 12,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.primary,
+              opacity: selectedChannelArchived || !draft.trim() ? 0.45 : 1,
+            }}
+          >
+            <Icon name="arrow-up" size={19} strokeWidth={2.4} color={colors.primaryForeground} />
+          </TouchableOpacity>
+        </View>
+        </KeyboardAvoidingView>
+      </View>
       <Modal
         visible={!!incident}
         transparent

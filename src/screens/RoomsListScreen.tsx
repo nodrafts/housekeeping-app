@@ -3,10 +3,10 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import Text from '../components/ui/AppText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppStackParamList } from '../navigation/types';
 import { Screen } from '../components/layout/Screen';
@@ -113,14 +113,14 @@ export function RoomsListScreen({ navigation }: Props) {
       </View>
 
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14, backgroundColor: colors.background }}>
-        <View style={{ flexDirection: 'row', padding: 4, borderRadius: radii.pill, backgroundColor: '#e4eaf3' }}>
+        <View style={{ flexDirection: 'row', padding: 4, borderRadius: radii.md, backgroundColor: '#e4eaf3' }}>
           {([['TODO', t('rooms.toDoCount', { count: Math.max(0, data.length - readyCount) })], ['READY', t('rooms.readyCount', { count: readyCount })], ['ALL', t('rooms.allCount', { count: data.length })]] as const).map(([value, label]) => {
             const selected = filter === value;
             const count = label.match(/\d+/)?.[0] ?? '0';
             const shortLabel = label.replace(count, '').trim();
             const displayLabel = shortLabel.charAt(0).toUpperCase() + shortLabel.slice(1);
             return (
-              <TouchableOpacity key={value} onPress={() => setFilter(value)} style={{ flex: 1, minHeight: 42, borderRadius: radii.pill, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.card : 'transparent', shadowColor: selected ? '#121a28' : 'transparent', shadowOpacity: selected ? 0.08 : 0, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } }}>
+              <TouchableOpacity key={value} onPress={() => setFilter(value)} style={{ flex: 1, minHeight: 42, borderRadius: radii.sm, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.card : 'transparent', shadowColor: selected ? '#121a28' : 'transparent', shadowOpacity: selected ? 0.08 : 0, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } }}>
                 <Text style={{ fontSize: 13, fontWeight: selected ? '800' : '600', color: selected ? colors.foreground : colors.mutedForeground }}>{displayLabel}</Text>
                 <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.selected : '#d9e0eb' }}>
                   <Text style={{ fontSize: 11, fontWeight: '800', color: selected ? colors.primary : colors.mutedForeground }}>{count}</Text>

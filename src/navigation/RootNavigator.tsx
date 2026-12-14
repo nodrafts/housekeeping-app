@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { Platform, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
@@ -27,6 +26,8 @@ import { OrganizationSelectScreen } from '../screens/OrganizationSelectScreen';
 import { ForgotPasswordScreen } from '../screens/ForgotPasswordScreen';
 import { hasHotelPermission } from '../modules/auth/permissions';
 import { ChatNotifications } from '../modules/chat/ChatNotifications';
+import Text from '../components/ui/AppText';
+import { useTabBarStyle } from './tabBarStyles';
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const AppStack = createNativeStackNavigator<AppStackParamList>();
@@ -42,7 +43,7 @@ const TAB_TRANSITION = {
 
 function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
   return (
-    <View style={{ width: 60, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? colors.selected : 'transparent' }}>
+    <View style={{ width: 54, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? colors.selected : 'transparent' }}>
       <Icon name={name} size={24} strokeWidth={focused ? 2.4 : 1.9} color={focused ? colors.primary : '#94a0b3'} />
     </View>
   );
@@ -58,35 +59,6 @@ function TabLabel({ label, focused }: { label: string; focused: boolean }) {
     }}>
       {label}
     </Text>
-  );
-}
-
-function useTabBarStyle() {
-  const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, Platform.OS === 'web' ? 14 : 0);
-
-  return useMemo(
-    () => ({
-      backgroundColor: colors.card,
-      borderTopColor: 'transparent',
-      borderTopWidth: 0,
-      borderRadius: 18,
-      position: 'absolute' as const,
-      left: 14,
-      right: 14,
-      bottom: 10,
-      elevation: 0,
-      shadowColor: '#121a28',
-      shadowOpacity: 0.12,
-      shadowRadius: 16,
-      shadowOffset: { width: 0, height: 5 },
-      height: Platform.OS === 'web' ? 70 : 64 + bottomInset,
-      paddingBottom: Platform.OS === 'web' ? 5 : Math.max(9, bottomInset),
-      paddingTop: Platform.OS === 'web' ? 5 : 7,
-      borderWidth: 1,
-      borderColor: 'rgba(18,26,40,0.07)',
-    }),
-    [bottomInset],
   );
 }
 

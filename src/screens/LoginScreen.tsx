@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, TextInput, TouchableOpacity, View } from 'react-native';
+import Text from '../components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -128,7 +129,6 @@ export function LoginScreen({ navigation }: Props) {
                 {!loading ? <Icon name="arrow-right" size={21} color={colors.primaryForeground} strokeWidth={2.5} /> : null}
               </TouchableOpacity>
 
-              <Text style={{ marginTop: 27, textAlign: 'center', color: '#92a2bc', fontFamily: 'Geist_400Regular', fontSize: 12 }}>{t('auth.demo')}</Text>
             </View>
 
             <View style={{ marginTop: 'auto', paddingTop: 46, alignItems: 'center' }}>

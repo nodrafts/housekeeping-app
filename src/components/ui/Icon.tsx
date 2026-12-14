@@ -15,6 +15,7 @@ export type IconName =
   | 'chat'
   | 'check'
   | 'arrow-right'
+  | 'arrow-up'
   | 'chevron-down'
   | 'eye'
   | 'home'
@@ -114,6 +115,13 @@ export function Icon({
       ) : null}
 
       {name === 'arrow-right' ? <Polyline points="9 6 15 12 9 18" /> : null}
+
+      {name === 'arrow-up' ? (
+        <>
+          <Line x1="12" y1="20" x2="12" y2="4" />
+          <Polyline points="6 10 12 4 18 10" />
+        </>
+      ) : null}
 
       {name === 'bed' ? (
         <>

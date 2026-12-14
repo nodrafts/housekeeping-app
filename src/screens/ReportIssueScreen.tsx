@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   ScrollView,
   Alert,
@@ -9,6 +8,7 @@ import {
   FlatList,
   Pressable,
 } from 'react-native';
+import Text from '../components/ui/AppText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppStackParamList } from '../navigation/types';
 import { Screen } from '../components/layout/Screen';

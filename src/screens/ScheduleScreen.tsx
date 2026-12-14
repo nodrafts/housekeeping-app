@@ -16,6 +16,7 @@ import { DEFAULT_HOTEL_CODE, getHotelDisplayName } from '../lib/propertyConfig';
 import { useAuth } from '../modules/auth/useAuth';
 import { useHotelStore } from '../modules/hotel/useHotelStore';
 import { useTranslation } from 'react-i18next';
+import AppText from '../components/ui/AppText';
 import {
   useAvailableSwapEmployees,
   useCreateScheduleSwap,
@@ -32,15 +33,7 @@ const HOUR_HEIGHT = 72;
 const WEEK_VISIBLE_DAYS = 7;
 
 function ScheduleText({ style, ...props }: React.ComponentProps<typeof RN.Text>) {
-  const resolvedStyle = RN.StyleSheet.flatten(style) as { fontWeight?: string | number } | null;
-  const fontWeight = resolvedStyle?.fontWeight;
-  const fontFamily = fontWeight === '800' || fontWeight === '700'
-    ? 'Geist_700Bold'
-    : fontWeight === '600'
-      ? 'Geist_500Medium'
-      : 'Geist_400Regular';
-
-  return <RN.Text {...props} style={[{ fontFamily }, style]} />;
+  return <AppText {...props} style={style} />;
 }
 
 const Text = ScheduleText;

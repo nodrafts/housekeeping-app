@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, Text, View } from 'react-native';
+import { Animated, Easing, Platform, View } from 'react-native';
+import Text from './ui/AppText';
 import { BrandLogo } from './ui/BrandLogo';
 import { colors } from '../lib/theme';
 

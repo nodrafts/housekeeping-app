@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
+import Text from './ui/AppText';
 import type { RoomAssignment } from '../modules/housekeeping/types';
 import { colors, radii, spacing } from '../lib/theme';
 import { Icon } from './ui/Icon';

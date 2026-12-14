@@ -2,11 +2,11 @@
   "name": "NoDrafts Housekeeping",
   "short_name": "Housekeeping",
   "description": "Housekeeping operations and staff workflow management.",
-  "start_url": ".",
-  "scope": ".",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f8f8f8",
-  "theme_color": "#4a154b",
+  "background_color": "#f6f8fb",
+  "theme_color": "#2559c7",
   "orientation": "portrait",
   "icons": [
     {

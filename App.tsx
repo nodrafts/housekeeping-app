@@ -17,10 +17,26 @@ export default function App() {
 
   useEffect(() => {
     loadAppLanguage().catch(() => undefined);
+    if (Platform.OS === 'web' && process.env.NODE_ENV !== 'test' && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      const registerServiceWorker = () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => undefined);
+      };
+      if (document.readyState === 'complete') {
+        registerServiceWorker();
+      } else {
+        window.addEventListener('load', registerServiceWorker, { once: true });
+      }
+    }
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.documentElement.style.fontFamily = Font.regular;
       document.body.style.fontFamily = Font.regular;
       document.body.style.fontSynthesis = 'none';
+      if (!document.getElementById('nodrafts-password-reveal-style')) {
+        const passwordRevealStyle = document.createElement('style');
+        passwordRevealStyle.id = 'nodrafts-password-reveal-style';
+        passwordRevealStyle.textContent = 'input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none; }';
+        document.head.appendChild(passwordRevealStyle);
+      }
     }
     if (process.env.NODE_ENV !== 'test') {
       try {

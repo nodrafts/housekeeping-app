@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, ScrollView, TouchableOpacity, View } from 'react-native';
+import Text from '../components/ui/AppText';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '../components/layout/Screen';
 import { HotelSelector } from '../components/HotelSelector';

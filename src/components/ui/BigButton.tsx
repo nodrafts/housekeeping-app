@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, Text, ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, ViewStyle } from 'react-native';
+import Text from './AppText';
 import { colors, radii } from '../../lib/theme';
 import { Icon, type IconName } from './Icon';
 

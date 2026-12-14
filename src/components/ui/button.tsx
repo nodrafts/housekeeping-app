@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, Text, PressableProps } from 'react-native';
+import { Pressable, PressableProps } from 'react-native';
+import Text from './AppText';
 import clsx from 'clsx';
 
 interface ButtonProps extends PressableProps {

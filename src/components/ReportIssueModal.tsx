@@ -5,11 +5,11 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import Text from './ui/AppText';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { addLocalIncident } from '../modules/housekeeping/useIncidents';

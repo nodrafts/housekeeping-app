@@ -6,9 +6,9 @@ if (!existsSync(indexPath)) {
   throw new Error(`Missing ${indexPath}. Run the web export first.`);
 }
 
-const html = readFileSync(indexPath, 'utf8');
+let html = readFileSync(indexPath, 'utf8');
 const installMetadata = [
-  '    <meta name="theme-color" content="#4a154b" />',
+  '    <meta name="theme-color" content="#2559c7" />',
   '    <meta name="mobile-web-app-capable" content="yes" />',
   '    <meta name="apple-mobile-web-app-capable" content="yes" />',
   '    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
@@ -19,5 +19,14 @@ const installMetadata = [
 ].join('\n');
 
 if (!html.includes('rel="apple-touch-icon"')) {
-  writeFileSync(indexPath, html.replace('</head>', `\n${installMetadata}\n  </head>`));
+  html = html.replace('</head>', `\n${installMetadata}\n  </head>`);
 }
+
+if (!html.includes("navigator.serviceWorker.register('./sw.js'")) {
+  html = html.replace(
+    '</body>',
+    `\n  <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {}); }); }</script>\n</body>`,
+  );
+}
+
+writeFileSync(indexPath, html);

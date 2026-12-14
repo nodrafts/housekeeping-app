@@ -4,11 +4,11 @@ import {
   FlatList,
   Modal,
   Pressable,
-  Text,
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
+import Text from './ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { colors, Font, radii } from '../lib/theme';
